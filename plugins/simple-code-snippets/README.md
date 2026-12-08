@@ -4,6 +4,8 @@ Add one snippet of JavaScript, CSS or HTML to the `<head>`, or just before `</bo
 
 You manage it from a settings page in the EmDash admin that follows the admin's own design. It has a code editor with line numbers, and the snippet is checked when you save, so a broken tag never reaches your live site.
 
+![The Simple Code Snippets settings page in the EmDash admin, with Header placement selected, the snippet and minification switched on, and a Google Tag Manager snippet in the code editor](https://raw.githubusercontent.com/epictum/emdash-plugin-simple-code-snippets/main/docs/images/settings-light.png)
+
 ## Features
 
 - **Code Placement.** Load the snippet in the Header (inside `<head>`) or the Footer (just before `</body>`).
@@ -23,36 +25,41 @@ You manage it from a settings page in the EmDash admin that follows the admin's 
 
 ## Requirements
 
-- EmDash **1.3.x**: the plugin is built and tested against EmDash 1.3, with Astro and React 19.
+- EmDash **1.6.0 or later**. Tested with EmDash 1.7.1, Astro 7 and React 19. EmDash 1.3–1.5 sites use plugin 1.4.2 (see [Upgrading](#upgrading)).
 - Your site's base layout must render EmDash's page slots, `<EmDashHead>` and `<EmDashBodyEnd>`. The official EmDash templates already do (see [step 3](#3-check-your-layout)).
 - Any package manager: pnpm, npm or Bun. Cloudflare Workers Builds uses Bun when a site has no lockfile.
 
 ## Install
 
-This is a **native** EmDash plugin: you add it to your site's code, not from the plugin marketplace. EmDash only lets native plugins add raw `<script>` and HTML to pages; marketplace plugins run sandboxed and can't (see [Why native](#why-native)).
+This is a **native** EmDash plugin: you add it to your site's code and redeploy, rather than installing it from the admin's plugin registry. EmDash only lets native plugins add raw `<script>` and HTML to pages; registry plugins run sandboxed and can't (see [Why native](#why-native)).
 
 ### 1. Add the package
 
-Install it straight from GitHub:
+Install it from npm:
 
 ```sh
 # pnpm
-pnpm add github:epictum/emdash-plugin-simple-code-snippets
+pnpm add emdash-plugin-simple-code-snippets
 
 # npm
-npm install github:epictum/emdash-plugin-simple-code-snippets
+npm install emdash-plugin-simple-code-snippets
 
 # Bun
-bun add github:epictum/emdash-plugin-simple-code-snippets
+bun add emdash-plugin-simple-code-snippets
 ```
 
-That adds this line to your site's `package.json`:
+No build step is needed: like EmDash's own Forms and Embeds plugins, it ships TypeScript source that your site's build compiles.
 
-```json
-"emdash-plugin-simple-code-snippets": "github:epictum/emdash-plugin-simple-code-snippets"
+<details>
+<summary>Alternative: install from GitHub</summary>
+
+```sh
+pnpm add github:epictum/emdash-plugin-simple-code-snippets#v1.5.0
 ```
 
-To lock it to a specific commit or tag, add `#<commit-or-tag>` to the end. No build step is needed: like EmDash's own plugins, it ships TypeScript source that your site's build compiles.
+Replace `v1.5.0` with any release tag or commit.
+
+</details>
 
 <details>
 <summary>Alternative: keep a copy in your site repo</summary>
@@ -168,13 +175,26 @@ routeRules: {
 
 Sites without page caching don't need any of this.
 
+## Upgrading
+
+### From 1.4.x to 1.5.0
+
+Plugin 1.5.0 needs EmDash 1.6.0 or later, because EmDash 1.6.0 moved the admin to Kumo 2.19.0. Update the plugin and EmDash together, in the same deploy:
+
+```sh
+npx upgrade-emdash@latest
+pnpm add emdash-plugin-simple-code-snippets@^1.5.0
+```
+
+If you update only one of them, the site installs two copies of Kumo. The settings page still works, but its controls can look unstyled and its messages appear on the page instead of as toasts. Stored snippets and settings carry over; there is nothing to migrate.
+
 ## Uninstall
 
 1. In **Code Snippets**, click **Delete all settings** to remove the stored snippet and settings.
 2. Remove `simpleCodeSnippetsPlugin()` from `astro.config.mjs`.
 3. Uninstall the package (for example `pnpm remove emdash-plugin-simple-code-snippets`) and redeploy.
 
-The settings page has its own Delete button because the admin's uninstall dialog only appears for marketplace plugins.
+The settings page has its own Delete button because the admin's uninstall dialog only appears for registry plugins.
 
 ## Notes
 
@@ -182,11 +202,13 @@ The settings page has its own Delete button because the admin's uninstall dialog
 - **Per-request cost.** Each public page render does one small key-value read for the snippet.
 - **Bundle size.** Terser adds about 1.2 MB (unminified) to the Worker bundle. It is loaded only when you save, to check script syntax and to minify if that's on, so page renders never load it.
 - **One snippet.** There is one snippet with one placement. For code in both the head and the footer, put it all in one placement, or extend `SnippetConfig` to hold more than one.
-- **Kumo version.** `@cloudflare/kumo` is a peer dependency pinned to the version EmDash's admin uses (2.6.0 in EmDash 1.3). The plugin has to share the admin's copy of Kumo to use the admin's toast notifications. Kumo also bundles its own Base UI, so two Kumo copies mean two separate toast systems. If the plugin can't reach the admin's toasts, for example because of a version mismatch or a second Kumo copy, it shows its messages on the page instead of crashing. If a future EmDash moves to a newer Kumo, update this pin to match.
+- **Kumo version.** `@cloudflare/kumo` is a peer dependency pinned to the exact version EmDash's admin uses (2.19.0 since EmDash 1.6.0). The plugin has to share the admin's copy of Kumo to use the admin's toast notifications. Kumo also bundles its own Base UI, so two Kumo copies mean two separate toast systems. If the plugin can't reach the admin's toasts, for example because of a version mismatch or a second Kumo copy, it shows its messages on the page instead of crashing. When an EmDash release moves to a newer Kumo, a plugin release pinned to it follows; update the plugin and EmDash together. To check a site, run `pnpm why @cloudflare/kumo` (or `npm ls @cloudflare/kumo`): it should list one version.
 
 ## Why native
 
-EmDash only lets trusted native plugins output raw HTML and scripts. The `page:fragments` hook requires the `hooks.page-fragments:register` capability and never runs for sandboxed plugins. That is a deliberate security boundary: a marketplace plugin can't inject script into your pages. The trade-off is that this plugin is added as code in your site rather than installed from the marketplace.
+EmDash only lets trusted native plugins output raw HTML and scripts. The `page:fragments` hook requires the `hooks.page-fragments:register` capability and never runs for sandboxed plugins. That is a deliberate security boundary: a registry plugin can't inject script into your pages. The trade-off is that this plugin is added as code in your site rather than installed from the admin, and it is distributed on npm, because EmDash's plugin registry only accepts sandboxed plugins.
+
+Native plugins run in the same process as your site, with the same access. This plugin declares one capability, `hooks.page-fragments:register`, makes no network requests, and stores one key-value record. Capability declarations are not an isolation boundary for native code, so review the source before you install it, as with any native plugin.
 
 ## How it works
 

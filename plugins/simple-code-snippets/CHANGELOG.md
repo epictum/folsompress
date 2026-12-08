@@ -2,6 +2,12 @@
 
 All notable changes to this plugin. Versions follow [semver](https://semver.org/).
 
+## 1.5.0
+
+Supports EmDash 1.6.0 and later, tested with EmDash 1.7.1. EmDash 1.6.0 moved the admin to Kumo 2.19.0, so the `@cloudflare/kumo` peer dependency is now pinned to `2.19.0` and the `emdash` peer range is `>=1.6.0`. Update the plugin and EmDash together; updating only one installs a second copy of Kumo. No changes to stored settings.
+
+Installation is now from npm (`emdash-plugin-simple-code-snippets`), with GitHub installs still supported. The README replaces "marketplace" with EmDash's plugin registry, explains why a native plugin can't be listed there, describes the native trust boundary, and adds upgrade steps and a screenshot.
+
 ## 1.4.2
 
 Fixes the settings page crashing the whole admin with "Base UI error #73" ("useToastManager must be used within <Toast.Provider>"). This happened when the site ended up with a second copy of `@cloudflare/kumo`, so the plugin couldn't reach the admin's toast provider. Bun 1.3+ does this for workspace packages, and Cloudflare Workers Builds moved to Bun 1.4. The page now detects a missing toast provider and shows its status messages on the page instead. Added tests for both cases.
