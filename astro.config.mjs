@@ -45,10 +45,8 @@ export default defineConfig({
 		routeRules: {
 			"/": edge("posts"),
 			"/posts": edge("posts"),
-			"/posts/[slug]": edge("posts"),
-			"/pages/[slug]": edge("pages"),
-			"/category/[slug]": edge("posts", "emdash:taxonomy:category"),
-			"/tag/[slug]": edge("posts", "emdash:taxonomy:tag"),
+			// Stories, pages, categories and tags share one route, so it carries all their tags.
+			"/[...path]": edge("posts", "pages", "emdash:taxonomy:category", "emdash:taxonomy:tag"),
 			"/rss.xml": edge("posts"),
 			// /search is deliberately left uncached.
 		},

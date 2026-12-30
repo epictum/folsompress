@@ -1,4 +1,5 @@
 ---
+import { postUrl, tagUrl } from "../utils/urls";
 import {
 	getEmDashCollection,
 	getTermsForEntries,
@@ -91,7 +92,7 @@ function formatDate(date: Date | null | undefined) {
 				{featuredPost && (
 					<section class="featured-section">
 						<div class="featured-grid">
-							<a href={`/posts/${featuredPost.id}`} class="featured-image-link">
+							<a href={postUrl(featuredPost)} class="featured-image-link">
 								<div class="featured-image" {...featuredPost.edit.featured_image}>
 									<Image image={featuredPost.data.featured_image} />
 								</div>
@@ -136,7 +137,7 @@ function formatDate(date: Date | null | undefined) {
 									</span>
 								</div>
 								<a
-									href={`/posts/${featuredPost.id}`}
+									href={postUrl(featuredPost)}
 									class="featured-title-link"
 								>
 									<h1 class="featured-title" {...featuredPost.edit.title}>{featuredPost.data.title}</h1>
@@ -147,7 +148,7 @@ function formatDate(date: Date | null | undefined) {
 								{featuredTags.length > 0 && (
 									<div class="featured-tags">
 										{featuredTags.map((tag) => (
-											<a href={`/tag/${tag.slug}`} class="featured-tag">
+											<a href={tagUrl(tag.slug)} class="featured-tag">
 												{tag.label}
 											</a>
 										))}
@@ -175,7 +176,7 @@ function formatDate(date: Date | null | undefined) {
 									title={post.data.title ?? "Untitled"}
 									excerpt={post.data.excerpt}
 									featuredImage={post.data.featured_image}
-									href={`/posts/${post.id}`}
+									href={postUrl(post)}
 									date={post.data.publishedAt ?? undefined}
 									readingTime={getReadingTime(post.data.content)}
 									tags={tags}

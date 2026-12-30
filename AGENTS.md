@@ -48,16 +48,18 @@ A blog with posts, pages, categories, tags, full-text search, and RSS. Designed 
 
 ## Pages
 
-| Page        | Path               | What it shows                                                                                          |
+| Page        | `/about/`          | Static page content (Portable Text)                                                                    |
 | ----------- | ------------------ | ------------------------------------------------------------------------------------------------------ |
 | Home        | `/`                | Featured post hero (large image + excerpt), latest posts grid                                          |
 | All posts   | `/posts`           | Article count, full post list with excerpts and tag chips                                              |
-| Post detail | `/posts/[slug]`    | Featured image, title, body, left meta column (authors + date), right TOC + search + categories gutter |
+| Post detail | `/473416/story-name/` | Featured image, title, body, left meta column (authors + date), right TOC + search + categories gutter |
 | Search      | `/search`          | Full-text search UI                                                                                    |
 | Page        | `/pages/[slug]`    | Static page content (Portable Text)                                                                    |
-| Category    | `/category/[slug]` | Posts filtered by category                                                                             |
-| Tag         | `/tag/[slug]`      | Posts filtered by tag                                                                                  |
+| Category    | `/crimes/theft/`   | Posts filtered by category, including its subcategories                                               |
+| Tag         | `/burglary/`       | Posts filtered by tag                                                                                  |
 | RSS         | `/rss.xml`         | Generated feed                                                                                         |
+
+Addresses match the city's WordPress site and have no prefixes. `src/pages/[...path].astro` serves posts, pages, categories and tags; `src/utils/resolve-path.ts` decides which one an address means. Build links with the helpers in `src/utils/urls.ts`, never by hand.
 
 ## Schema
 

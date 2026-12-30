@@ -1,31 +1,19 @@
 ---
-import {
-	getEmDashEntry,
-	getEmDashCollection,
-	getTermsForEntries,
-	getSeoMeta,
-	decodeSlug,
-	getSiteSettings,
-} from "emdash";
+import { getSeoMeta, getSiteSettings } from "emdash";
 import { Image, PortableText, WidgetArea } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
-import PostCard from "../../components/PostCard.astro";
+import PostCard from "../PostCard.astro";
 import { getReadingTime } from "../../utils/reading-time";
 import { resolveBlogSiteIdentity } from "../../utils/site-identity";
+import { postUrl, tagUrl } from "../../utils/urls";
 
-const slug = decodeSlug(Astro.params.slug);
-
-if (!slug) {
-	return Astro.redirect("/404");
+interface Props {
+	post: any;
+	/** The story's address, also used as its canonical link. */
+	url: string;
+	others: Array<{ post: any; tags: Array<{ slug: string; label: string }> }>;
 }
-
-const { entry: post, cacheHint } = await getEmDashEntry("posts", slug);
-
-if (!post) {
-	return Astro.redirect("/404");
-}
-
-if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+const { post, url, others } = Astro.props;
 
 // Get featured image URL for OG fallback
 // The image may have src (external) or meta.storageKey (local)
@@ -55,7 +43,7 @@ const { siteTitle } = resolveBlogSiteIdentity(await getSiteSettings());
 const seo = getSeoMeta(post, {
 	siteTitle,
 	siteUrl: Astro.url.origin,
-	path: Astro.url.pathname.replace(/\/$/, ""),
+	path: url,
 	defaultOgImage: featuredImageUrl,
 });
 
@@ -68,30 +56,6 @@ const readingTime = getReadingTime(post.data.content);
 // This post's tags are already hydrated onto the entry by getEmDashEntry —
 // no extra query needed.
 const tags = post.data.terms?.tag ?? [];
-
-// Fetch a few extra recent posts in case the current post is among them.
-const { entries: recentPosts, cacheHint: recentPostsCacheHint } = await getEmDashCollection(
-	"posts",
-	{
-	orderBy: { published_at: "desc" },
-	limit: 4,
-	},
-);
-if (Astro.cache?.enabled) Astro.cache.set(recentPostsCacheHint);
-const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
-
-// Single batched query for related-posts tags, rather than one
-// getEntryTerms() call per related post.
-const otherTagsByEntry = await getTermsForEntries(
-	"posts",
-	otherPosts.map((p) => p.data.id),
-	"tag",
-);
-const otherPostsWithTags = otherPosts.map((p) => ({
-	post: p,
-	tags: otherTagsByEntry.get(p.data.id) ?? [],
-	bylines: p.data.bylines ?? [],
-}));
 
 const publishDate =
 	post.data.publishedAt?.toLocaleDateString("en-US", {
@@ -111,7 +75,7 @@ const publishDate =
 	type="article"
 	publishedTime={post.data.publishedAt?.toISOString() ?? null}
 	modifiedTime={post.data.updatedAt.toISOString()}
-	content={{ collection: "posts", id: post.data.id, slug }}
+	content={{ collection: "posts", id: post.data.id, slug: post.id }}
 >
 	<article class="article">
 		{/* Hero: Full-width featured image */}
@@ -135,7 +99,7 @@ const publishDate =
 									{bylines.length === 1 ? "Author" : "Authors"}
 								</span>
 								<div class="bylines">
-									{bylines.map((credit) => (
+									{bylines.map((credit: any) => (
 										<div class="byline">
 											{credit.byline.avatarMediaId && (
 												<img
@@ -175,8 +139,8 @@ const publishDate =
 							<div class="meta-block">
 								<span class="meta-label">Tags</span>
 								<div class="meta-tags">
-									{tags.map((t) => (
-										<a href={`/tag/${t.slug}`} class="meta-tag">
+									{tags.map((t: any) => (
+										<a href={tagUrl(t.slug)} class="meta-tag">
 											{t.label}
 										</a>
 									))}
@@ -195,7 +159,7 @@ const publishDate =
 							bylines.length > 0 && (
 								<>
 									<span class="article-meta-byline">
-										{bylines.map((credit, i) => (
+										{bylines.map((credit: any, i: number) => (
 											<>
 												{i > 0 && ", "}
 												{credit.byline.displayName}
@@ -249,22 +213,22 @@ const publishDate =
 	</article>
 
 	{
-		otherPostsWithTags.length > 0 && (
+		others.length > 0 && (
 			<section class="more-posts">
 				<div class="more-inner">
 					<h2 class="more-title">Continue reading</h2>
 					<div class="more-grid">
-						{otherPostsWithTags.map(
-							({ post: p, tags: postTags, bylines: postBylines }) => (
+						{others.map(
+							({ post: p, tags: postTags }) => (
 								<PostCard
 									title={p.data.title}
 									excerpt={p.data.excerpt}
 									featuredImage={p.data.featured_image}
-									href={`/posts/${p.id}`}
+									href={postUrl(p)}
 									date={p.data.publishedAt ?? undefined}
 									readingTime={getReadingTime(p.data.content)}
 									tags={postTags.map((t) => ({ slug: t.slug, label: t.label }))}
-									bylines={postBylines}
+									bylines={p.data.bylines ?? []}
 									edit={p.edit}
 								/>
 							),

@@ -1,73 +1,44 @@
 ---
-import {
-	getTaxonomyTermsWithCacheHint,
-	getEmDashCollection,
-	getTermsForEntries,
-	decodeSlug,
-} from "emdash";
+/** A category or tag, with its stories. */
 import Base from "../../layouts/Base.astro";
-import PostCard from "../../components/PostCard.astro";
+import PostCard from "../PostCard.astro";
 import { getReadingTime } from "../../utils/reading-time";
+import { postUrl } from "../../utils/urls";
 
-const slug = decodeSlug(Astro.params.slug);
-const termsResult = await getTaxonomyTermsWithCacheHint("category", {
-	includeCounts: false,
-});
-const term = slug ? termsResult.data.find((item) => item.slug === slug) : null;
-
-if (!term) {
-	return Astro.redirect("/404");
+interface Props {
+	kind: "category" | "tag";
+	label: string;
+	url: string;
+	posts: Array<{ post: any; tags: Array<{ slug: string; label: string }> }>;
+	cursor?: string;
+	next?: string;
 }
-
-const cursor = Astro.url.searchParams.get("cursor") || undefined;
-const {
-	entries: posts,
-	cacheHint,
-	nextCursor,
-} = await getEmDashCollection("posts", {
-	where: { category: term.slug },
-	orderBy: { published_at: "desc" },
-	limit: 20,
-	cursor,
-});
-
-if (Astro.cache?.enabled) {
-	Astro.cache.set(termsResult.cacheHint);
-	Astro.cache.set(cacheHint);
-}
-
-// Single batched query for tags on every post in this category, rather
-// than calling getEntryTerms() per post (which would be one round-trip
-// per post).
-const tagsByEntry = await getTermsForEntries(
-	"posts",
-	posts.map((p) => p.data.id),
-	"tag",
-);
-const filteredPosts = posts.map((post) => ({
-	post,
-	tags: tagsByEntry.get(post.data.id) ?? [],
-}));
+const { kind, label, url, posts, cursor, next } = Astro.props;
+const tag = kind === "tag";
 ---
 
-<Base title={`${term.label} posts`} description={`All posts in ${term.label}`}>
+<Base
+	title={tag ? `Posts tagged "${label}"` : `${label} posts`}
+	description={tag ? `All posts tagged with ${label}` : `All posts in ${label}`}
+	canonical={cursor ? undefined : new URL(url, Astro.url).href}
+>
 	<section class="archive-section">
 		<header class="archive-header">
-			<span class="archive-label">Category</span>
-			<h1 class="archive-title">{term.label}</h1>
+			<span class="archive-label">{tag ? "Tag" : "Category"}</span>
+			<h1 class="archive-title">{label}</h1>
 		</header>
 
 		{
-			filteredPosts.length === 0 ? (
-				<p class="no-posts">No posts in this category yet.</p>
+			posts.length === 0 ? (
+				<p class="no-posts">No posts {tag ? "with this tag" : "in this category"} yet.</p>
 			) : (
 				<div class="posts-grid">
-					{filteredPosts.map(({ post, tags }) => (
+					{posts.map(({ post, tags }) => (
 						<PostCard
 							title={post.data.title}
 							excerpt={post.data.excerpt}
 							featuredImage={post.data.featured_image}
-							href={`/posts/${post.id}`}
+							href={postUrl(post)}
 							date={post.data.publishedAt ?? undefined}
 							readingTime={getReadingTime(post.data.content)}
 							tags={tags.map((t) => ({ slug: t.slug, label: t.label }))}
@@ -78,16 +49,8 @@ const filteredPosts = posts.map((post) => ({
 			)
 		}
 		<nav class="pagination" aria-label="Pagination">
-			{cursor && <a href={`/category/${term.slug}`}>First page</a>}
-			{
-				nextCursor && (
-					<a
-						href={`/category/${term.slug}?cursor=${encodeURIComponent(nextCursor)}`}
-					>
-						Next page
-					</a>
-				)
-			}
+			{cursor && <a href={url}>First page</a>}
+			{next && <a href={`${url}?cursor=${encodeURIComponent(next)}`}>Next page</a>}
 		</nav>
 	</section>
 </Base>

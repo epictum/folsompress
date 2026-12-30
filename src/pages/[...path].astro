@@ -1,0 +1,54 @@
+---
+/**
+ * Serves every story, page, category and tag. See utils/resolve-path.ts for how addresses work.
+ * Files in this folder with a fixed name (/search, /posts, /rss.xml) always come first.
+ */
+import { getEmDashCollection, getTermsForEntries } from "emdash";
+import ArchiveView from "../components/views/ArchiveView.astro";
+import PageView from "../components/views/PageView.astro";
+import PostView from "../components/views/PostView.astro";
+import { resolvePath } from "../utils/resolve-path";
+
+const match = await resolvePath(Astro.params.path ?? "");
+if (!match) return Astro.rewrite("/404");
+
+const { found, move } = match;
+// A preview link has to stay where it is, or its token is lost.
+if (move && !Astro.url.searchParams.has("_preview")) {
+	return Astro.redirect(found.url + Astro.url.search, 301);
+}
+
+const cache = (hint: typeof found.hint) => {
+	if (hint && Astro.cache?.enabled) Astro.cache.set(hint);
+};
+cache(found.hint);
+
+// Archives list a page of stories; a story lists the latest few under it.
+const slugs = (terms: { slug: string; children: any[] }[]): string[] =>
+	terms.flatMap((t) => [t.slug, ...slugs(t.children)]);
+const term = "path" in found ? found.path[found.path.length - 1] : null;
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const list =
+	found.type === "page"
+		? null
+		: await getEmDashCollection("posts", {
+				// Like WordPress, a category includes the stories of its subcategories.
+				...(term && { where: { [found.type]: slugs([term]) } }),
+				orderBy: { published_at: "desc" },
+				limit: term ? 20 : 4,
+				cursor: term ? cursor : undefined,
+			});
+if (list) cache(list.cacheHint);
+
+const shown = list
+	? term
+		? list.entries
+		: list.entries.filter((p) => "entry" in found && p.id !== found.entry.id).slice(0, 3)
+	: [];
+const tags = await getTermsForEntries("posts", shown.map((p) => p.data.id), "tag");
+const posts = shown.map((post) => ({ post, tags: tags.get(post.data.id) ?? [] }));
+---
+
+{found.type === "post" && <PostView post={found.entry} url={found.url} others={posts} />}
+{found.type === "page" && <PageView page={found.entry} url={found.url} />}
+{term && <ArchiveView kind={found.type as "category" | "tag"} label={term.label} url={found.url} posts={posts} cursor={cursor} next={list?.nextCursor} />}

@@ -15,7 +15,7 @@
 			"slug": "posts",
 			"label": "Posts",
 			"labelSingular": "Post",
-			"urlPattern": "/posts/{slug}",
+			"urlPattern": "/{slug}",
 			"supports": ["drafts", "revisions", "preview", "scheduling", "search", "seo"],
 			"fields": [
 				{
@@ -40,6 +40,11 @@
 					"slug": "excerpt",
 					"label": "Excerpt",
 					"type": "text"
+				},
+				{
+					"slug": "wp_id",
+					"label": "WordPress ID",
+					"type": "integer"
 				}
 			]
 		},
@@ -47,7 +52,7 @@
 			"slug": "pages",
 			"label": "Pages",
 			"labelSingular": "Page",
-			"urlPattern": "/pages/{slug}",
+			"urlPattern": "/{slug}",
 			"supports": ["drafts", "revisions", "preview", "search", "seo"],
 			"fields": [
 				{
@@ -140,7 +145,7 @@
 				{
 					"type": "custom",
 					"label": "About",
-					"url": "/pages/about"
+					"url": "/about/"
 				},
 				{
 					"type": "custom",

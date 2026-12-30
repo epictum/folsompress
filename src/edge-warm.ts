@@ -31,10 +31,10 @@ export const RENDERED_HEADER = "x-edge-rendered";
 /** Pages checked every minute. "/" covers posts, settings and menus; the
  * about page covers the `pages` collection. A slug that doesn't exist still
  * works as a probe — its redirect is cached and purged the same way. */
-const PROBES = ["/", "/pages/about"];
+const PROBES = ["/", "/about/"];
 
 /** Always refilled after a purge, before discovered links. */
-const SEEDS = ["/", "/posts", "/rss.xml", "/pages/about"];
+const SEEDS = ["/", "/posts", "/rss.xml", "/about/"];
 
 /** Upper bound on refills per run. The Workers Free plan allows 50
  * subrequests per invocation, and EmDash's scheduled tasks share that budget. */
@@ -45,7 +45,7 @@ const CACHE_HIT_AGE_MS = 15_000;
 
 const CONCURRENCY = 3;
 
-const LINK_RE = /href="(\/(?:posts|pages|category|tag)\/[^"?#\s]+)"/g;
+const LINK_RE = /href="(\/(?!_|search)[a-z0-9][^"?#\s.]*\/)"/gi;
 
 /**
  * Stamp cacheable public responses with their render time. Called from the

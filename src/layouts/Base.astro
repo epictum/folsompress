@@ -1,4 +1,5 @@
 ---
+import { menuUrl } from "../utils/urls";
 import { getMenuWithCacheHint, getSiteSettingsWithCacheHint } from "emdash";
 import {
 	WidgetArea,
@@ -135,7 +136,7 @@ const isLoggedIn = !!Astro.locals.user;
 						{
 							menu?.items.map((item) => (
 								<a
-									href={item.url}
+									href={menuUrl(item.url)}
 									target={item.target}
 									rel={
 										item.target === "_blank" ? "noopener noreferrer" : undefined
@@ -187,7 +188,7 @@ const isLoggedIn = !!Astro.locals.user;
 								menu?.items.map((item) => (
 									<li>
 										<a
-											href={item.url}
+											href={menuUrl(item.url)}
 											target={item.target}
 											rel={
 												item.target === "_blank"
