@@ -5,6 +5,8 @@ import { d1, r2 } from "@emdash-cms/cloudflare";
 import { defineConfig, fontProviders } from "astro/config";
 import emdash from "emdash/astro";
 import { simpleCodeSnippetsPlugin } from "emdash-plugin-simple-code-snippets";
+import { updaterPlugin } from "emdash-updater";
+import updater from "emdash-updater/astro";
 
 // ---------------------------------------------------------------------------
 // Edge HTML cache (Cloudflare Workers Cache)
@@ -57,11 +59,15 @@ export default defineConfig({
 	},
 	integrations: [
 		react(),
+		// One-click EmDash updates (Admin > Plugins > Updates). Must come before
+		// emdash(). previews is off: its test versions replace the Worker entry
+		// (src/worker.ts), and this site's previews share the live R2 bucket.
+		updater({ previews: false }),
 		emdash({
 			database: d1({ binding: "DB", session: "auto" }),
 			storage: r2({ binding: "MEDIA" }),
 			// Native plugin, lives in plugins/simple-code-snippets (pnpm workspace).
-			plugins: [simpleCodeSnippetsPlugin()],
+			plugins: [simpleCodeSnippetsPlugin(), updaterPlugin()],
 		}),
 	],
 	fonts: [
